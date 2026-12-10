@@ -19,6 +19,10 @@ npx github:engincanklmci/shiplog
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2f855a?style=for-the-badge">
 </p>
 
+<p align="center">
+  <img src="docs/social.png" alt="shiplog social card: a git log grouped into a changelog with a suggested v2.0.0 tag" width="100%">
+</p>
+
 ---
 
 ## Why this exists
