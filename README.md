@@ -323,6 +323,25 @@ toplanır; girdiğiniz çöpse çıktı da çöptür — bunu da bilir, süsleme
 - [readmefit](https://github.com/engincanklmci/readmefit) — score a README before anyone else does
 - [Cafe Rush](https://github.com/engincanklmci/cafe-rush) — a bilingual arcade game in one HTML file
 
+## Contributing
+
+The dev loop is the tool itself: edit `shiplog.js`, point it at a throwaway repo, read the output.
+
+```bash
+mkdir -p /tmp/sl && cd /tmp/sl && git init -q
+echo a > a.txt && git add a.txt && git commit -qm "feat!: first thing"
+node /path/to/shiplog.js . --dry-run
+```
+
+Four rules keep it trustworthy:
+
+- `node --check shiplog.js` passes and the file stays dependency-free — `fs`, `path`, `child_process` only.
+- Git runs as `spawnSync('git', [args])`, never through a shell, so a commit subject cannot become a command.
+- Exit codes are a contract: `0` produced a changelog, `1` the range was empty, `2` it could not run.
+- `--dry-run` must be byte-identical to what `--write` inserts. If it drifts, that is a bug.
+
+An issue quoting one commit subject and the section you expected it in is the easiest kind to fix.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
