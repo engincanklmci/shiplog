@@ -14,6 +14,7 @@ npx github:engincanklmci/shiplog
 <p>
   <img alt="node 18+" src="https://img.shields.io/badge/node-%3E%3D18-3c873a?style=for-the-badge&logo=node.js&logoColor=white">
   <img alt="zero dependencies" src="https://img.shields.io/badge/dependencies-0-b8912d?style=for-the-badge">
+  <img alt="quality workflow passing" src="https://github.com/engincanklmci/shiplog/actions/workflows/quality.yml/badge.svg">
   <img alt="single file" src="https://img.shields.io/badge/one%20file-17%20KB-7c6ff0?style=for-the-badge">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-2f855a?style=for-the-badge">
 </p>
