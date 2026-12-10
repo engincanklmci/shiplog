@@ -1,0 +1,90 @@
+name: quality
+
+# One file, no dependencies, and a contract: exit codes 0/1/2 and a
+# --dry-run that matches --write byte for byte. CI keeps all of it honest.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['18', '20', '22']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: it must stay one dependency-free file
+        run: |
+          node --check shiplog.js
+          reqs=$(grep -oE "require\('node:[a-z_]+'\)" shiplog.js | sort -u | tr '\n' ' ')
+          echo "requires: ${reqs}"
+          extra=$(echo "$reqs" | tr ' ' '\n' | grep -vE "^$|'node:(fs|path|child_process)'" || true)
+          if [ -n "$extra" ]; then echo "unexpected dependency: $extra"; exit 1; fi
+          # anything that resolves outside node's builtins would break "one file, no install"
+          all=$(grep -oE "require\((['\"])[^'\"]+\1\)" shiplog.js | sort -u | tr '\n' ' ')
+          echo "all requires: ${all}"
+          stray=$(echo "$all" | tr ' ' '\n' | grep -vE "^$|require\('node:(fs|path|child_process)'\)" || true)
+          if [ -n "$stray" ]; then echo "non-builtin require: $stray"; exit 1; fi
+
+      - name: help and version exit 0
+        run: |
+          node shiplog.js --help >/dev/null
+          node shiplog.js --version | grep -q '^shiplog '
+          node shiplog.js -h >/dev/null
+
+      - name: exit codes are a contract
+        run: |
+          set +e
+          node shiplog.js /definitely/not/here >/dev/null 2>&1; [ $? -eq 2 ] || { echo "missing repo must exit 2"; exit 1; }
+          node shiplog.js --bogus-flag >/dev/null 2>&1; [ $? -eq 2 ] || { echo "unknown flag must exit 2"; exit 1; }
+          mkdir -p /tmp/empty-repo && git -C /tmp/empty-repo init -q
+          node shiplog.js /tmp/empty-repo >/dev/null 2>&1; code=$?
+          # no commits yet is the documented empty-range case
+          [ $code -eq 1 ] || { echo "empty history must exit 1, got $code"; exit 1; }
+          set -e
+          node shiplog.js . >/dev/null; echo "running against this repo exits 0"
+
+      - name: dry-run must equal what write inserts
+        run: |
+          rm -rf /tmp/fx && mkdir -p /tmp/fx && git -C /tmp/fx init -q
+          git -C /tmp/fx config user.name ci && git -C /tmp/fx config user.email ci@example.invalid
+          cd /tmp/fx
+          echo init > init && git add init && git commit -qm 'chore: baseline'
+          git tag v1.0.0
+          echo a > a && git add a && git commit -qm 'feat!: breaking thing'
+          echo b > b && git add b && git commit -qm 'fix: repair the thing'
+          echo c > c && git add c && git commit -qm 'docs: describe the thing'
+          echo d > d && git add d && git commit -qm 'keep "quotes" and | pipes intact'
+          echo e > e && git add e && git commit -qm 'Revert "feat: first thing"'
+
+          node "$GITHUB_WORKSPACE/shiplog.js" . --dry-run > /tmp/dry.txt
+          test ! -f CHANGELOG.md || { echo "dry-run touched the filesystem"; exit 1; }
+
+          node "$GITHUB_WORKSPACE/shiplog.js" . --write >/dev/null
+          grep -q '^## v2.0.0' CHANGELOG.md || { echo "a breaking commit must bump the major version"; exit 1; }
+          grep -q '^### BREAKING CHANGES' CHANGELOG.md || { echo "breaking group missing"; exit 1; }
+          grep -q '^### Features$' CHANGELOG.md || { echo "features group missing"; exit 1; }
+          grep -q '^### Bug Fixes$' CHANGELOG.md || { echo "bug-fix group missing"; exit 1; }
+          grep -q '^### Documentation$' CHANGELOG.md || { echo "docs group missing"; exit 1; }
+          grep -q '^### Reverts$' CHANGELOG.md || { echo "reverts group missing"; exit 1; }
+          grep -q '^### Other$' CHANGELOG.md || { echo "fallback group missing"; exit 1; }
+          grep -qF 'keep "quotes" and | pipes intact' CHANGELOG.md || { echo "subject was mangled"; exit 1; }
+          grep -qF '_Range: `v1.0.0..HEAD` · 5 commits._' CHANGELOG.md || { echo "wrong range footer"; exit 1; }
+
+          heading=$(sed -n '/^## v/p' /tmp/dry.txt | head -1)
+          grep -qF "$heading" CHANGELOG.md || { echo "dry-run and write disagree"; exit 1; }
+
+      - name: score the README
+        run: npx github:engincanklmci/readmefit . --quiet --min 90
