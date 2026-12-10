@@ -1,0 +1,18 @@
+{
+  "name": "shiplog",
+  "version": "1.0.0",
+  "description": "Turn a git log into a grouped CHANGELOG.md with Conventional Commit awareness and a suggested next semver tag. Zero dependencies, one file, Node 18+.",
+  "type": "commonjs",
+  "bin": { "shiplog": "./shiplog.js" },
+  "files": ["shiplog.js"],
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node shiplog.js" },
+  "keywords": [
+    "changelog", "git", "git log", "conventional-commits", "semver", "release",
+    "cli", "markdown", "developer-experience", "zero-dependencies"
+  ],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/engincanklmci/shiplog.git" },
+  "homepage": "https://github.com/engincanklmci/shiplog#readme",
+  "bugs": "https://github.com/engincanklmci/shiplog/issues"
+}
